@@ -40,15 +40,18 @@ python3 ./install_hooks.py
 ./install_autostart.sh
 ```
 
-仅手动启动一次（不配置自启）：
-```bash
-open ./dist/AgyPet.app
-```
-
-取消 macOS 开机自启：
-```bash
-launchctl bootout gui/$(id -u)/com.agy.pet && rm ~/Library/LaunchAgents/com.agy.pet.plist
-```
+- **仅手动启动一次（不配置自启）**：
+  ```bash
+  open ./dist/AgyPet.app
+  ```
+- **手动发送测试通知**：
+  ```bash
+  ./dist/agy-pet-hook --notify "构建完成啦！"
+  ```
+- **取消开机自启**：
+  ```bash
+  launchctl bootout gui/$(id -u)/com.agy.pet && rm ~/Library/LaunchAgents/com.agy.pet.plist
+  ```
 
 ---
 
@@ -66,21 +69,15 @@ cd agy-pet
 .\windows\install_autostart.ps1
 ```
 
-Windows 手动发送测试通知：
-```powershell
-python .\windows\agy_pet_hook.py --notify "构建完成啦！"
-```
-
-取消 Windows 开机自启：删除 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AgyPet.lnk` 即可。
+- **手动发送测试通知**：
+  ```powershell
+  python .\windows\agy_pet_hook.py --notify "构建完成啦！"
+  ```
+- **取消开机自启**：删除 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AgyPet.lnk` 即可。
 
 ---
 
 > **提示（实现气泡内「一步授权」）**：如果想避免 Antigravity 原生弹窗二次确认，可在 Antigravity 的 **Settings → Agent Settings & Permissions** 中将 **Non-Workspace File Access** 设为 `allow`、**Tool Execution Policy** 设为 `always-proceed`，由 AgyPet 气泡统一进行单次授权（`AgyPet` 退出时会自动通过 `force_ask` 兜底退回原生弹窗）。
-
-## 手动发送测试通知（macOS）
-```bash
-./dist/agy-pet-hook --notify "构建完成啦！"
-```
 
 ## 开源协议
 [MIT](./LICENSE)

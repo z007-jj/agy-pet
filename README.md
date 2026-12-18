@@ -40,15 +40,18 @@ python3 ./install_hooks.py
 ./install_autostart.sh
 ```
 
-Launch once without autostart:
-```bash
-open ./dist/AgyPet.app
-```
-
-Uninstall macOS autostart:
-```bash
-launchctl bootout gui/$(id -u)/com.agy.pet && rm ~/Library/LaunchAgents/com.agy.pet.plist
-```
+- **Launch once without autostart**:
+  ```bash
+  open ./dist/AgyPet.app
+  ```
+- **Send a manual test notification**:
+  ```bash
+  ./dist/agy-pet-hook --notify "Build completed!"
+  ```
+- **Uninstall autostart**:
+  ```bash
+  launchctl bootout gui/$(id -u)/com.agy.pet && rm ~/Library/LaunchAgents/com.agy.pet.plist
+  ```
 
 ---
 
@@ -66,19 +69,15 @@ cd agy-pet
 .\windows\install_autostart.ps1
 ```
 
-Manual test notification on Windows:
-```powershell
-python .\windows\agy_pet_hook.py --notify "Build completed!"
-```
-
-Uninstall Windows autostart: delete `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AgyPet.lnk`.
+- **Send a manual test notification**:
+  ```powershell
+  python .\windows\agy_pet_hook.py --notify "Build completed!"
+  ```
+- **Uninstall autostart**: delete `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AgyPet.lnk`.
 
 ---
 
-## Manual Test Notification (macOS)
-```bash
-./dist/agy-pet-hook --notify "Build completed!"
-```
+> **Tip (One-Click In-Bubble Approval)**: To avoid a second native Antigravity confirmation popup, you can set **Non-Workspace File Access** to `allow` and **Tool Execution Policy** to `always-proceed` in Antigravity's **Settings → Agent Settings & Permissions**, letting AgyPet act as your single per-request approval gate (when AgyPet is not running, the hook automatically falls back to `force_ask` so Antigravity prompts safely).
 
 ## License
 [MIT](./LICENSE)
