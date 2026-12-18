@@ -1,5 +1,7 @@
 # AgyPet — Native macOS Desktop Companion for Google Antigravity
 
+**English** | [简体中文](./README_zh.md)
+
 A lightweight, native macOS (Swift + AppKit) desktop companion for **Google Antigravity**, inspired by Codex's desktop pet. It attaches to Antigravity's global Lifecycle Hooks (`~/.gemini/config/hooks.json`) to display live multi-conversation status bubbles, completion alerts, and interactive single-request approvals right on your desktop.
 
 ## Features
