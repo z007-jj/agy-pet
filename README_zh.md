@@ -1,6 +1,6 @@
 # AgyPet — Google Antigravity 原生 macOS 桌面智能伙伴
 
-[English](./README.md) | **简体中文**
+[English](README.md)
 
 基于原生 macOS（Swift + AppKit）开发的轻量级桌面伙伴，灵感来自 Codex 桌面宠物。它通过挂载 Antigravity 全局生命周期 Hooks（`~/.gemini/config/hooks.json`），在桌面上实时展示多对话状态气泡、完成提醒与气泡内单次授权。
 
