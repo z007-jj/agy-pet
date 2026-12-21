@@ -330,6 +330,7 @@ class AgyPetWindow(QWidget):
 
         self.sessions: Dict[str, ConversationSession] = {}
         self.title_cache: Dict[str, str] = {}
+        self.title_last_fetched: Dict[str, float] = {}
         self.title_in_flight = set()
         self.cards: List[BubbleCard] = []
         self.hit_boxes: List[CardHitBox] = []
@@ -676,8 +677,11 @@ class AgyPetWindow(QWidget):
                 continue
             self._handle_hook_event(ev)
 
-    def _fetch_title_if_needed(self, conv_id: str) -> None:
-        if conv_id in self.title_cache or conv_id in self.title_in_flight:
+    def _fetch_title_if_needed(self, conv_id: str, force: bool = False) -> None:
+        if conv_id in self.title_in_flight:
+            return
+        now = time.time()
+        if not force and (now - self.title_last_fetched.get(conv_id, 0.0)) < 10.0:
             return
         if not os.path.exists(LS_ENV_FILE):
             return
@@ -692,6 +696,7 @@ class AgyPetWindow(QWidget):
             return
 
         self.title_in_flight.add(conv_id)
+        self.title_last_fetched[conv_id] = now
 
         def worker():
             resolved = ""
@@ -721,12 +726,16 @@ class AgyPetWindow(QWidget):
         self.title_in_flight.discard(conv_id)
         if not title:
             return
+        changed = (self.title_cache.get(conv_id) != title)
         self.title_cache[conv_id] = title
+        updated_any = False
         for s in self.sessions.values():
-            if s.base_id == conv_id:
+            if s.base_id == conv_id and s.conversation_title != title:
                 s.conversation_title = title
-        self._refresh_cards()
-        self._save_persisted_sessions()
+                updated_any = True
+        if changed or updated_any:
+            self._refresh_cards()
+            self._save_persisted_sessions()
 
     def _show_pet_chat(self, text: str, duration: float) -> None:
         now = time.time()
@@ -1373,6 +1382,12 @@ class AgyPetWindow(QWidget):
             self._refresh_cards()
             if changed:
                 self._save_persisted_sessions()
+
+        # Periodically refresh titles for displayed conversations (10s TTL inside helper)
+        for s in list(self.sessions.values()):
+            cid = s.base_id
+            if cid not in ("default", "custom-notice", "pet-chat") and not cid.startswith("demo-"):
+                self._fetch_title_if_needed(cid)
 
         if self.anim_override_until and now >= self.anim_override_until:
             self.anim_override_until = None

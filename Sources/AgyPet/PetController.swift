@@ -146,6 +146,7 @@ final class PetController: NSObject {
 
     private var sessions: [String: ConversationSession] = [:]
     private var titleCache: [String: String] = [:]
+    private var titleLastFetchedAt: [String: Date] = [:]
     private var titleFetchInFlight: Set<String> = []
     private var tickTimer: Timer?
     private var nextAutonomousSwitchAt: Date = Date().addingTimeInterval(6)
@@ -1004,9 +1005,11 @@ final class PetController: NSObject {
         }
     }
 
-    private func fetchConversationTitleIfNeeded(convId: String) {
-        if let existing = titleCache[convId], !existing.isEmpty { return }
+    private func fetchConversationTitleIfNeeded(convId: String, force: Bool = false) {
         if titleFetchInFlight.contains(convId) { return }
+        if !force, let last = titleLastFetchedAt[convId], Date().timeIntervalSince(last) < 10.0 {
+            return
+        }
 
         let lsEnvPath = "\(EventWatcher.eventsDir)/.ls_env.json"
         guard let data = try? Data(contentsOf: URL(fileURLWithPath: lsEnvPath)),
@@ -1018,6 +1021,7 @@ final class PetController: NSObject {
         }
 
         titleFetchInFlight.insert(convId)
+        titleLastFetchedAt[convId] = Date()
         var req = URLRequest(url: url, timeoutInterval: 2.0)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -1042,13 +1046,20 @@ final class PetController: NSObject {
                 guard let self = self else { return }
                 self.titleFetchInFlight.remove(convId)
                 if let title = resolvedTitle, !title.isEmpty {
+                    let changed = (self.titleCache[convId] != title)
                     self.titleCache[convId] = title
+                    var updatedAny = false
                     for (k, var sess) in self.sessions where sess.baseConvId == convId {
-                        sess.conversationTitle = title
-                        self.sessions[k] = sess
+                        if sess.conversationTitle != title {
+                            sess.conversationTitle = title
+                            self.sessions[k] = sess
+                            updatedAny = true
+                        }
                     }
-                    self.refreshCards()
-                    self.savePersistedSessions()
+                    if changed || updatedAny {
+                        self.refreshCards()
+                        self.savePersistedSessions()
+                    }
                 }
             }
         }.resume()
@@ -1237,10 +1248,18 @@ final class PetController: NSObject {
             }
         }
 
-        let hasActiveTimer = sessions.values.contains { $0.phase == .thinking || $0.phase == .working }
-        if changed || (hasActiveTimer && (nowSec - lastCardRefreshTick >= 0.5)) {
+        let hasTimer = sessions.values.contains { $0.phase == .thinking || $0.phase == .working }
+        if changed || (hasTimer && (nowSec - lastCardRefreshTick >= 0.5)) {
             lastCardRefreshTick = nowSec
             refreshCards()
+        }
+
+        // Periodically refresh titles for currently displayed conversations (10s TTL inside helper)
+        for s in sessions.values {
+            let cid = s.baseConvId
+            if cid != "default" && cid != "custom-notice" && cid != "pet-chat" && !cid.hasPrefix("demo-") {
+                fetchConversationTitleIfNeeded(convId: cid)
+            }
         }
 
         if let until = animOverrideUntil, now >= until {
